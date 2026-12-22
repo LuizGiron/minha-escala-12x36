@@ -83,10 +83,16 @@
     </header>
 
     <section class="today" aria-label="Referência da escala">
-      <div class="eyebrow">Data de referência</div>
-      <div class="today-date" id="todayDate"></div>
-      <div class="today-status">✓ Considerado dia de trabalho</div>
-    </section>
+  <div class="eyebrow">Data de referência</div>
+  <div class="today-date" id="todayDate"></div>
+  <div class="today-status">✓ Considerado dia de trabalho</div>
+
+  <label for="referenceDate" style="margin-top:14px">Mudou a escala? Escolha um dia de trabalho</label>
+  <input type="date" id="referenceDate">
+  <div class="actions">
+    <button class="secondary" id="saveReference" type="button">Salvar referência</button>
+  </div>
+</section>
 
     <label for="selectedDate">Selecione uma data</label>
     <input type="date" id="selectedDate">
@@ -137,9 +143,31 @@
     return Math.round((end - start) / 86400000);
   }
 
-  // Data FIXA em que você trabalhou. Não mude a cada dia.
-  const reference = parseLocalDate('2026-12-22');
+  const referenceInput = document.getElementById('referenceDate');
+let reference;
+
+function definirReferencia(value) {
+  reference = parseLocalDate(value);
+  referenceInput.value = value;
   document.getElementById('todayDate').textContent = formatDate(reference);
+}
+
+let saved = null;
+try { saved = localStorage.getItem('dataReferencia'); } catch (e) {}
+definirReferencia(saved || '2026-12-22');
+
+document.getElementById('saveReference').addEventListener('click', () => {
+  const value = referenceInput.value;
+  if (!value) return alert('Escolha uma data.');
+  definirReferencia(value);
+  consultar();
+  try {
+    localStorage.setItem('dataReferencia', value);
+    alert('Referência salva!');
+  } catch (e) {
+    alert('Não foi possível salvar neste aparelho.');
+  }
+});
 
   function consultar() {
     if (!dateInput.value) {
