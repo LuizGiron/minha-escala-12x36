@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#123b32">
+  <title>Minha Escala 12x36</title>
+  <style>
+    :root {
+      --bg: #f3f7f5;
+      --card: #ffffff;
+      --text: #18332c;
+      --muted: #667a73;
+      --green: #16845d;
+      --green-soft: #e5f5ed;
+      --red: #c34d4d;
+      --red-soft: #fff0ef;
+      --line: #e1eae5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; padding: 28px 16px;
+      display: grid; place-items: center;
+      background: linear-gradient(145deg, #e8f2ed, var(--bg));
+      color: var(--text); font-family: Arial, Helvetica, sans-serif;
+    }
+    .app {
+      width: min(100%, 440px); background: var(--card);
+      border: 1px solid var(--line); border-radius: 22px;
+      padding: 28px; box-shadow: 0 18px 50px rgba(22, 62, 47, .10);
+    }
+    .top { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+    .logo {
+      width: 46px; height: 46px; display: grid; place-items: center;
+      border-radius: 14px; background: var(--green-soft); font-size: 23px;
+    }
+    h1 { margin: 0; font-size: 21px; letter-spacing: -.4px; }
+    .subtitle { margin: 5px 0 0; color: var(--muted); font-size: 13px; }
+    .today {
+      background: #f7faf8; border: 1px solid var(--line);
+      border-radius: 14px; padding: 14px 16px; margin-bottom: 22px;
+    }
+    .eyebrow { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; }
+    .today-date { margin-top: 6px; font-size: 15px; font-weight: 700; }
+    .today-status { margin-top: 7px; font-size: 13px; color: var(--green); font-weight: 700; }
+    label { display: block; margin-bottom: 9px; font-size: 14px; font-weight: 700; }
+    input[type="date"] {
+      width: 100%; padding: 14px; border: 1px solid #cbd9d1;
+      border-radius: 12px; background: white; color: var(--text);
+      font: inherit; font-size: 16px; outline: none;
+    }
+    input[type="date"]:focus { border-color: var(--green); box-shadow: 0 0 0 3px #16845d20; }
+    .result {
+      margin-top: 18px; padding: 22px 18px; border-radius: 16px;
+      text-align: center; background: var(--green-soft);
+      transition: background .2s ease;
+    }
+    .result.off { background: var(--red-soft); }
+    .result .symbol { font-size: 28px; }
+    .result .answer { margin-top: 8px; font-size: 25px; font-weight: 800; }
+    .result .detail { margin-top: 7px; font-size: 13px; color: var(--muted); line-height: 1.45; }
+    .actions { display: flex; gap: 10px; margin-top: 16px; }
+    button {
+      flex: 1; border: 0; border-radius: 11px; padding: 12px 14px;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .primary { color: white; background: var(--green); }
+    .secondary { color: var(--text); background: #edf2ef; }
+    .note { margin: 20px 2px 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+    @media (max-width: 380px) { .app { padding: 22px 18px; } }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <div class="logo" aria-hidden="true">📅</div>
+      <div>
+        <h1>Minha Escala 12x36</h1>
+        <p class="subtitle">Consulte seus dias de trabalho e folga</p>
+      </div>
+    </header>
+
+    <section class="today" aria-label="Referência da escala">
+      <div class="eyebrow">Data de referência</div>
+      <div class="today-date" id="todayDate"></div>
+      <div class="today-status">✓ Considerado dia de trabalho</div>
+    </section>
+
+    <label for="selectedDate">Selecione uma data</label>
+    <input type="date" id="selectedDate">
+
+    <section class="result" id="result" aria-live="polite">
+      <div class="symbol" id="symbol">📆</div>
+      <div class="answer" id="answer">Escolha uma data</div>
+      <div class="detail" id="detail">O resultado da sua escala aparecerá aqui.</div>
+    </section>
+
+    <div class="actions">
+      <button class="primary" id="checkButton" type="button">Consultar data</button>
+      <button class="secondary" id="todayButton" type="button">Hoje</button>
+    </div>
+
+    <p class="note">
+      A escala considera alternância diária: como hoje é dia de trabalho,
+      amanhã será folga, depois trabalho, e assim sucessivamente.
+      A contagem também funciona para datas passadas.
+    </p>
+  </main>
+
+  <script>
+    const dateInput = document.getElementById('selectedDate');
+    const result = document.getElementById('result');
+    const answer = document.getElementById('answer');
+    const detail = document.getElementById('detail');
+    const symbol = document.getElementById('symbol');
+
+    // Usa a data local do dispositivo, sem conversão UTC.
+    function localDateString(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function parseLocalDate(value) {
+      const [year, month, day] = value.split('-').map(Number);
+      return new Date(year, month - 1, day);
+    }
+
+    function formatDate(date) {
+      return new Intl.DateTimeFormat('pt-BR', {
+        weekday: 'long', day: '2-digit', month: 'long', year: 'numeric'
+      }).format(date);
+    }
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const todayValue = localDateString(today);
+
+    document.getElementById('todayDate').textContent = formatDate(today);
+    dateInput.value = todayValue;
+
+    function consultar() {
+      if (!dateInput.value) {
+        answer.textContent = 'Selecione uma data';
+        detail.textContent = 'Informe uma data para consultar sua escala.';
+        return;
+      }
+
+      const selected = parseLocalDate(dateInput.value);
+      const millisecondsPerDay = 24 * 60 * 60 * 1000;
+      const differenceInDays = Math.round((selected - today) / millisecondsPerDay);
+      const isWorkDay = Math.abs(differenceInDays) % 2 === 0;
+
+      result.classList.toggle('off', !isWorkDay);
+      symbol.textContent = isWorkDay ? '💼' : '🏖️';
+
+      // Para datas passadas, a mensagem fica no passado.
+      if (differenceInDays < 0) {
+        answer.textContent = isWorkDay ? 'Você trabalhou!' : 'Você folgou!';
+      } else {
+        answer.textContent = isWorkDay ? 'Você trabalha!' : 'Você está de folga!';
+      }
+
+      detail.textContent = `${formatDate(selected)} · ${
+        differenceInDays === 0 ? 'Hoje' :
+        differenceInDays > 0 ? `Daqui a ${differenceInDays} dia(s)` :
+        `Há ${Math.abs(differenceInDays)} dia(s)`
+      }`;
+    }
+
+    document.getElementById('checkButton').addEventListener('click', consultar);
+    document.getElementById('todayButton').addEventListener('click', () => {
+      dateInput.value = todayValue;
+      consultar();
+    });
+    dateInput.addEventListener('change', consultar);
+    consultar();
+  </script>
+</body>
+</html>
