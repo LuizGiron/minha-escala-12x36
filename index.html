@@ -110,82 +110,84 @@
   </main>
 
   <script>
-    const dateInput = document.getElementById('selectedDate');
-    const result = document.getElementById('result');
-    const answer = document.getElementById('answer');
-    const detail = document.getElementById('detail');
-    const symbol = document.getElementById('symbol');
+  const dateInput = document.getElementById('selectedDate');
+  const result = document.getElementById('result');
+  const answer = document.getElementById('answer');
+  const detail = document.getElementById('detail');
+  const symbol = document.getElementById('symbol');
 
-    // Usa a data local do dispositivo, sem conversão UTC.
-    function localDateString(date) {
-      const year = date.getFullYear();
-      const month = String(date.getMonth() + 1).padStart(2, '0');
-      const day = String(date.getDate()).padStart(2, '0');
-      return `${year}-${month}-${day}`;
+  function localDateString(date) {
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${date.getFullYear()}-${month}-${day}`;
+  }
+
+  function parseLocalDate(value) {
+    const [year, month, day] = value.split('-').map(Number);
+    return new Date(year, month - 1, day);
+  }
+
+  function formatDate(date) {
+    return new Intl.DateTimeFormat('pt-BR', {
+      weekday: 'long', day: '2-digit', month: 'long', year: 'numeric'
+    }).format(date);
+  }
+
+  function daysBetween(start, end) {
+    return Math.round((end - start) / 86400000);
+  }
+
+  // Data FIXA em que você trabalhou. Não mude a cada dia.
+  const reference = parseLocalDate('2026-12-22');
+  document.getElementById('todayDate').textContent = formatDate(reference);
+
+  function consultar() {
+    if (!dateInput.value) {
+      answer.textContent = 'Selecione uma data';
+      detail.textContent = 'Informe uma data para consultar sua escala.';
+      return;
     }
 
-    function parseLocalDate(value) {
-      const [year, month, day] = value.split('-').map(Number);
-      return new Date(year, month - 1, day);
+    const selected = parseLocalDate(dateInput.value);
+    const today = parseLocalDate(localDateString(new Date()));
+    const isWorkDay = Math.abs(daysBetween(reference, selected)) % 2 === 0;
+    const fromToday = daysBetween(today, selected);
+
+    result.classList.toggle('off', !isWorkDay);
+    symbol.textContent = isWorkDay ? '💼' : '🏖️';
+
+    if (fromToday < 0) {
+      answer.textContent = isWorkDay ? 'Você trabalhou!' : 'Você folgou!';
+    } else {
+      answer.textContent = isWorkDay ? 'Você trabalha!' : 'Você está de folga!';
     }
 
-    function formatDate(date) {
-      return new Intl.DateTimeFormat('pt-BR', {
-        weekday: 'long', day: '2-digit', month: 'long', year: 'numeric'
-      }).format(date);
-    }
+    const when = fromToday === 0 ? 'Hoje'
+      : fromToday > 0 ? `Daqui a ${fromToday} dia(s)`
+      : `Há ${-fromToday} dia(s)`;
+    detail.textContent = `${formatDate(selected)} · ${when}`;
+  }
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const todayValue = localDateString(today);
-
-    document.getElementById('todayDate').textContent = formatDate(today);
-    dateInput.value = todayValue;
-
-    function consultar() {
-      if (!dateInput.value) {
-        answer.textContent = 'Selecione uma data';
-        detail.textContent = 'Informe uma data para consultar sua escala.';
-        return;
-      }
-
-      const selected = parseLocalDate(dateInput.value);
-      const millisecondsPerDay = 24 * 60 * 60 * 1000;
-      const differenceInDays = Math.round((selected - today) / millisecondsPerDay);
-      const isWorkDay = Math.abs(differenceInDays) % 2 === 0;
-
-      result.classList.toggle('off', !isWorkDay);
-      symbol.textContent = isWorkDay ? '💼' : '🏖️';
-
-      // Para datas passadas, a mensagem fica no passado.
-      if (differenceInDays < 0) {
-        answer.textContent = isWorkDay ? 'Você trabalhou!' : 'Você folgou!';
-      } else {
-        answer.textContent = isWorkDay ? 'Você trabalha!' : 'Você está de folga!';
-      }
-
-      detail.textContent = `${formatDate(selected)} · ${
-        differenceInDays === 0 ? 'Hoje' :
-        differenceInDays > 0 ? `Daqui a ${differenceInDays} dia(s)` :
-        `Há ${Math.abs(differenceInDays)} dia(s)`
-      }`;
-    }
-
-    document.getElementById('checkButton').addEventListener('click', consultar);
-    document.getElementById('todayButton').addEventListener('click', () => {
-      dateInput.value = todayValue;
-      consultar();
-    });
-    dateInput.addEventListener('change', consultar);
+  function hoje() {
+    dateInput.value = localDateString(new Date());
     consultar();
-    <script>
+  }
+
+  document.getElementById('checkButton').addEventListener('click', consultar);
+  document.getElementById('todayButton').addEventListener('click', hoje);
+  dateInput.addEventListener('change', consultar);
+  hoje();
+</script>
+
+<script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./service-worker.js')
-        .then(() => console.log('Aplicativo preparado!'))
         .catch(error => console.error('Erro:', error));
     });
   }
-  </script>
+</script>
+</body>
+</html>
 </body>
 </html>
