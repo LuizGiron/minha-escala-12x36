@@ -1,5 +1,5 @@
 
-const CACHE_NAME = 'minha-escala-12x36-v1';
+const CACHE_NAME = 'minha-escala-12x36-v3';
 
 const FILES_TO_CACHE = [
   './',
