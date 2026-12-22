@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#123b32">
+  <link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icons/icon-192.png" type="image/png">
   <title>Minha Escala 12x36</title>
   <style>
     :root {
@@ -176,6 +178,15 @@
     });
     dateInput.addEventListener('change', consultar);
     consultar();
+    <script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./service-worker.js')
+        .then(() => console.log('Aplicativo preparado!'))
+        .catch(error => console.error('Erro:', error));
+    });
+  }
+</script>
   </script>
 </body>
 </html>
